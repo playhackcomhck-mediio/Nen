@@ -1,0 +1,77 @@
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local hum = char:WaitForChild("Humanoid")
+
+-- Eskisini Temizle (Hata olmasın diye)
+if player.Backpack:FindFirstChild("BanHammer") then player.Backpack.BanHammer:Destroy() end
+if player.PlayerGui:FindFirstChild("BanHammerGui") then player.PlayerGui.BanHammerGui:Destroy() end
+
+-- 1. ÇEKİÇ OLUŞTURMA
+local hammer = Instance.new("Tool")
+hammer.Name = "BanHammer"
+hammer.Parent = player.Backpack
+
+local handle = Instance.new("Part")
+handle.Name = "Handle"
+handle.Size = Vector3.new(1, 1, 4) -- Boyutu belirgin yaptık
+handle.BrickColor = BrickColor.new("Really Black")
+handle.Material = Enum.Material.Neon
+handle.Parent = hammer
+
+-- Çekiç Başlığı (Görünmesi için ek parça)
+local head = Instance.new("Part")
+head.Size = Vector3.new(3, 2, 2)
+head.BrickColor = BrickColor.new("Really Black")
+head.Parent = hammer
+local weld = Instance.new("WeldConstraint")
+weld.Parent = head
+weld.Part0 = head
+weld.Part1 = handle
+head.Position = handle.Position + Vector3.new(0, 2, 0)
+
+-- 2. VUR BUTONU (GUI)
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "BanHammerGui"
+screenGui.Parent = player.PlayerGui
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0, 200, 0, 80)
+button.Position = UDim2.new(0.7, 0, 0.5, 0)
+button.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+button.Text = "🔨 BANLA (VUR)"
+button.TextColor3 = Color3.new(1, 1, 1)
+button.TextSize = 25
+button.Parent = screenGui
+Instance.new("UICorner", button)
+
+-- 3. VURMA VE ÖLDÜRME SİSTEMİ
+local canKill = false
+
+button.MouseButton1Click:Connect(function()
+    local anim = Instance.new("Animation")
+    anim.AnimationId = "rbxassetid://204328711" -- Alternatif vurma animasyonu
+    local load = hum:LoadAnimation(anim)
+    load:Play()
+    
+    canKill = true
+    task.wait(0.5)
+    canKill = false
+end)
+
+hammer.Touched:Connect(function(hit)
+    if canKill and hit.Parent:FindFirstChild("Humanoid") and hit.Parent.Name ~= player.Name then
+        local target = hit.Parent
+        
+        -- Öldürme Denemesi (Filtering Enabled bypass denemesi)
+        target.Humanoid.Health = 0
+        
+        -- Efekt
+        local p = Instance.new("Explosion")
+        p.Position = hit.Position
+        p.BlastRadius = 0
+        p.Parent = game.Workspace
+        
+        -- Ekran Yazısı (Sadece sende ve eğer script izin verirse onda görünür)
+        print("Hedef Vuruldu: " .. target.Name)
+    end
+end)
